@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Centers en Órbita - Mapa Mental Interactivo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+
+    <div class="earth-container" aria-hidden="true">
+        <div class="earth-atmosphere"></div>
+        <div class="earth">
+            <svg class="earth-layer earth-surface" viewBox="0 0 2400 1200" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                    <g id="land">
+                        <!-- "Norteamérica" -->
+                        <path d="M120,260 Q220,210 330,290 Q380,360 340,440 Q280,490 200,470 Q110,420 100,350 Q90,290 120,260 Z" fill="#2d6e4a"/>
+                        <path d="M260,500 Q310,495 340,540 Q330,580 290,590 Q250,580 250,540 Z" fill="#3e8a5d"/>
+                        <!-- "Sudamérica" -->
+                        <path d="M340,560 Q400,540 430,620 Q445,720 400,820 Q370,870 350,840 Q320,740 320,640 Z" fill="#2d6e4a"/>
+                        <!-- "África" -->
+                        <path d="M640,360 Q720,330 770,400 Q790,500 760,610 Q720,710 680,700 Q640,610 630,500 Q620,420 640,360 Z" fill="#3e8a5d"/>
+                        <!-- "Europa / Eurasia" -->
+                        <path d="M740,250 Q860,200 1020,230 Q1140,250 1170,310 Q1140,370 1020,380 Q900,395 820,360 Q740,330 740,250 Z" fill="#2d6e4a"/>
+                        <!-- Detalles de Asia -->
+                        <path d="M1080,330 Q1140,310 1170,360 Q1150,420 1100,420 Q1060,400 1080,330 Z" fill="#1e5a3a"/>
+                        <!-- "Australia" -->
+                        <ellipse cx="1090" cy="730" rx="70" ry="38" fill="#8b6f3a"/>
+                        <ellipse cx="1090" cy="725" rx="55" ry="25" fill="#6b7d3a"/>
+                        <!-- Islas / Indonesia -->
+                        <ellipse cx="990" cy="600" rx="22" ry="10" fill="#3e8a5d"/>
+                        <ellipse cx="1040" cy="620" rx="18" ry="9" fill="#3e8a5d"/>
+                        <ellipse cx="950" cy="580" rx="15" ry="8" fill="#3e8a5d"/>
+                        <!-- Greenland-ish -->
+                        <path d="M450,170 Q510,160 540,210 Q510,250 460,240 Q430,210 450,170 Z" fill="#3e8a5d"/>
+                        <!-- Madagascar -->
+                        <ellipse cx="800" cy="640" rx="14" ry="35" fill="#2d6e4a"/>
+                        <!-- UK / detalles -->
+                        <ellipse cx="700" cy="290" rx="14" ry="20" fill="#3e8a5d"/>
+                    </g>
+                </defs>
+                <use href="#land" x="0"/>
+                <use href="#land" x="1200"/>
+            </svg>
+
+            <svg class="earth-layer earth-clouds" viewBox="0 0 2400 1200" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                    <g id="clouds">
+                        <ellipse cx="180" cy="220" rx="120" ry="22" fill="white"/>
+                        <ellipse cx="430" cy="380" rx="90" ry="18" fill="white"/>
+                        <ellipse cx="640" cy="160" rx="140" ry="20" fill="white"/>
+                        <ellipse cx="880" cy="450" rx="110" ry="22" fill="white"/>
+                        <ellipse cx="280" cy="700" rx="160" ry="24" fill="white"/>
+                        <ellipse cx="1080" cy="280" rx="100" ry="18" fill="white"/>
+                        <ellipse cx="950" cy="850" rx="130" ry="22" fill="white"/>
+                        <ellipse cx="540" cy="900" rx="100" ry="18" fill="white"/>
+                    </g>
+                </defs>
+                <use href="#clouds" x="0"/>
+                <use href="#clouds" x="1200"/>
+            </svg>
+
+            <div class="earth-shading"></div>
+        </div>
+    </div>
+
+    <header class="topbar">
+        <h1>Data Centers en Órbita</h1>
+        <div class="controls">
+            <input type="text" id="search" placeholder="Buscar..." autocomplete="off">
+            <button id="btn-expand">Expandir todo</button>
+            <button id="btn-collapse">Colapsar todo</button>
+            <button id="btn-reset">Centrar vista</button>
+        </div>
+    </header>
+
+    <main class="canvas" id="canvas">
+        <div class="viewport" id="viewport">
+            <svg class="connections" id="connections" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="nodes" id="nodes"></div>
+        </div>
+    </main>
+
+    <aside class="detail-panel" id="detail-panel">
+        <button class="close-btn" id="close-detail">×</button>
+        <div class="detail-content" id="detail-content"></div>
+    </aside>
+
+    <div class="hint">Arrastrá para mover · Rueda para zoom · Click en un nodo para ver detalle</div>
+
+    <script src="icons.js"></script>
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
