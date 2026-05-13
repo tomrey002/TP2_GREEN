@@ -3,13 +3,14 @@
  *
  * Renderiza el mapa mental como nodos absolutos posicionados en un viewport
  * que se puede pan/zoom. Las conexiones se dibujan con curvas Bezier en SVG.
+ * Soporta hasta 3 niveles de profundidad bajo la raíz.
  */
 
 // ------------------------------------------------------------------
 // Estado global
 // ------------------------------------------------------------------
 const state = {
-    nodes: new Map(),       // id -> { data, el, x, y, parentId, depth }
+    nodes: new Map(),       // id -> { data, el, x, y, parentId, depth, color }
     collapsed: new Set(),   // ids de nodos cuyos hijos están ocultos
     pan: { x: 0, y: 0 },
     zoom: 1,
@@ -26,7 +27,7 @@ const toRad = (deg) => (deg * Math.PI) / 180;
 // ------------------------------------------------------------------
 // Estrellas de fondo
 // ------------------------------------------------------------------
-function generateStars(count = 120) {
+function generateStars(count = 140) {
     const container = document.getElementById('stars');
     const frag = document.createDocumentFragment();
     for (let i = 0; i < count; i++) {
@@ -46,10 +47,10 @@ function generateStars(count = 120) {
 }
 
 // ------------------------------------------------------------------
-// Cálculo de posiciones
+// Cálculo de posiciones (recursivo, soporta N niveles)
 // ------------------------------------------------------------------
 function computePositions(data) {
-    // Raíz en (0, 0). Las posiciones son relativas al origen del viewport.
+    // Raíz en (0, 0).
     state.nodes.set(data.id, {
         data,
         x: 0,
@@ -59,7 +60,7 @@ function computePositions(data) {
         color: data.color,
     });
 
-    // Ramas principales: cada una en su ángulo, con sus hijos distribuidos en `spread`
+    // Ramas principales: cada una en su ángulo, con sus subcategorías distribuidas en `spread`
     data.children.forEach((branch) => {
         const bx = Math.cos(toRad(branch.angle)) * branch.radius;
         const by = Math.sin(toRad(branch.angle)) * branch.radius;
@@ -73,25 +74,60 @@ function computePositions(data) {
             color: branch.color,
         });
 
-        const n = branch.children.length;
-        const spread = branch.spread;
-        const start = branch.angle - spread / 2;
-        const step = n > 1 ? spread / (n - 1) : 0;
-
-        branch.children.forEach((child, i) => {
-            const childAngle = n > 1 ? start + step * i : branch.angle;
-            const cx = bx + Math.cos(toRad(childAngle)) * branch.childRadius;
-            const cy = by + Math.sin(toRad(childAngle)) * branch.childRadius;
-
-            state.nodes.set(child.id, {
-                data: child,
-                x: cx,
-                y: cy,
-                parentId: branch.id,
+        if (branch.children && branch.children.length) {
+            placeChildren(branch, bx, by, branch.angle, {
+                spread: branch.spread,
+                radius: branch.childRadius,
                 depth: 2,
                 color: branch.color,
+                // parámetros para grandchildren
+                gcSpread: branch.grandchildSpread || 55,
+                gcRadius: branch.grandchildRadius || 130,
             });
+        }
+    });
+}
+
+/**
+ * Coloca los hijos directos de `parent` en un arco alrededor de `outAngle`.
+ * Si esos hijos tienen a su vez hijos (grandchildren), los coloca recursivamente
+ * usando gcSpread / gcRadius alrededor del ángulo radial padre→hijo.
+ */
+function placeChildren(parent, px, py, outAngle, opts) {
+    const children = parent.children;
+    const n = children.length;
+    const spread = opts.spread;
+    const radius = opts.radius;
+    const start = outAngle - spread / 2;
+    const step = n > 1 ? spread / (n - 1) : 0;
+
+    children.forEach((child, i) => {
+        const angle = n > 1 ? start + step * i : outAngle;
+        const cx = px + Math.cos(toRad(angle)) * radius;
+        const cy = py + Math.sin(toRad(angle)) * radius;
+
+        state.nodes.set(child.id, {
+            data: child,
+            x: cx,
+            y: cy,
+            parentId: parent.id,
+            depth: opts.depth,
+            color: opts.color,
         });
+
+        // Grandchildren – permitir overrides per-subcategoría
+        if (child.children && child.children.length) {
+            const gcRadius = child.grandchildRadius ?? opts.gcRadius;
+            const gcSpread = child.grandchildSpread ?? opts.gcSpread;
+            placeChildren(child, cx, cy, angle, {
+                spread: gcSpread,
+                radius: gcRadius,
+                depth: opts.depth + 1,
+                color: opts.color,
+                gcSpread,
+                gcRadius,
+            });
+        }
     });
 }
 
@@ -109,6 +145,7 @@ function renderNodes() {
 
         if (node.depth === 0) el.classList.add('root');
         else if (node.depth === 1) el.classList.add('main');
+        else if (node.depth === 2) el.classList.add('sub');
         else el.classList.add('leaf');
 
         // Color y glow
@@ -124,8 +161,13 @@ function renderNodes() {
         const labelHtml = node.data.label.replace(/\n/g, '<br>');
         let html = iconHtml + `<span class="label">${labelHtml}</span>`;
 
-        // Icono de toggle si tiene hijos
-        if (node.data.children && node.data.children.length > 0 && node.depth > 0) {
+        // Sublabel (opcional, sólo en raíz)
+        if (node.data.sublabel) {
+            html += `<span class="sublabel">${node.data.sublabel}</span>`;
+        }
+
+        // Icono de toggle si tiene hijos (no en raíz ni en hojas)
+        if (node.data.children && node.data.children.length > 0 && node.depth > 0 && node.depth < 3) {
             html += `<span class="toggle-icon">▼</span>`;
         }
         el.innerHTML = html;
@@ -133,7 +175,7 @@ function renderNodes() {
         el.style.left = node.x + 'px';
         el.style.top = node.y + 'px';
 
-        // Click: nodo principal => toggle, nodo hoja => panel
+        // Click handler
         el.addEventListener('click', (e) => {
             e.stopPropagation();
             handleNodeClick(id);
@@ -149,17 +191,16 @@ function renderNodes() {
 // ------------------------------------------------------------------
 
 // Ancho de la rama según la profundidad del nodo:
-//  - depth 0 (raíz): 18px - rama troncal
-//  - depth 1 (categorías): 6px
-//  - depth 2 (hojas): 1.8px
+//  - depth 0 (raíz): 22px - rama troncal
+//  - depth 1 (categorías): 8px
+//  - depth 2 (subcategorías): 2.5px
+//  - depth 3 (hojas): 1px
 // La rama nace con el ancho del padre y termina con el ancho del hijo.
-const BRANCH_WIDTH = { 0: 18, 1: 6, 2: 1.8 };
+const BRANCH_WIDTH = { 0: 22, 1: 8, 2: 2.5, 3: 1 };
 
 /**
  * Construye un path SVG cerrado que representa una "rama cónica":
  * un ribbon Bezier relleno que va de ancho w1 (en P1) a ancho w2 (en P2).
- * La curva subyacente es una S-curve con tangentes horizontales o
- * verticales según la orientación del segmento P1→P2.
  */
 function buildTaperedPath(x1, y1, x2, y2, w1, w2) {
     const dx = x2 - x1;
@@ -169,12 +210,10 @@ function buildTaperedPath(x1, y1, x2, y2, w1, w2) {
     let c1x, c1y, c2x, c2y, perpX, perpY;
 
     if (horizontal) {
-        // Tangentes horizontales => perpendicular vertical
         c1x = x1 + dx * 0.5; c1y = y1;
         c2x = x2 - dx * 0.5; c2y = y2;
         perpX = 0; perpY = 1;
     } else {
-        // Tangentes verticales => perpendicular horizontal
         c1x = x1;            c1y = y1 + dy * 0.5;
         c2x = x2;            c2y = y2 - dy * 0.5;
         perpX = 1; perpY = 0;
@@ -183,8 +222,6 @@ function buildTaperedPath(x1, y1, x2, y2, w1, w2) {
     const hw1 = w1 / 2;
     const hw2 = w2 / 2;
 
-    // Borde superior (offset +perp): de P1 a P2
-    // Borde inferior (offset -perp): de P2 a P1
     return [
         `M ${x1 + perpX * hw1} ${y1 + perpY * hw1}`,
         `C ${c1x + perpX * hw1} ${c1y + perpY * hw1},`,
@@ -202,7 +239,6 @@ function renderConnections() {
     const svg = document.getElementById('connections');
     svg.innerHTML = '';
 
-    // Las coordenadas SVG son relativas al svg, que está centrado en el viewport.
     // El svg tiene un offset de -2000 -2000, así que sumamos 2000 a las coords.
     const OFFSET = 2000;
 
@@ -246,13 +282,17 @@ function handleNodeClick(id) {
     const node = state.nodes.get(id);
     if (!node) return;
 
-    // Si tiene hijos => toggle. Si no => mostrar panel.
-    if (node.data.children && node.data.children.length > 0 && node.depth > 0) {
+    // Hojas (depth 3) o raíz sin children-toggle => panel
+    const hasChildren = node.data.children && node.data.children.length > 0;
+
+    if (hasChildren && node.depth >= 1 && node.depth <= 2) {
         toggleCollapse(id);
     } else if (node.data.details && node.data.details.length > 0) {
         showDetail(id);
     } else if (node.depth === 0) {
-        // Click en la raíz: mostrar descripción general si existe
+        showDetail(id);
+    } else {
+        // Hojas: mostrar info contextual breve
         showDetail(id);
     }
 }
@@ -267,7 +307,6 @@ function toggleCollapse(id) {
 }
 
 function applyCollapseState() {
-    // Marcar nodos según si su padre (o ancestro) está colapsado
     state.nodes.forEach((node, id) => {
         let hidden = false;
         let cur = node.parentId;
@@ -278,12 +317,10 @@ function applyCollapseState() {
         if (hidden) node.el.classList.add('hidden');
         else node.el.classList.remove('hidden');
 
-        // Indicador visual del toggle
         if (state.collapsed.has(id)) node.el.classList.add('collapsed');
         else node.el.classList.remove('collapsed');
     });
 
-    // Conexiones: ocultar las que apuntan a nodos ocultos
     document.querySelectorAll('.connection').forEach((path) => {
         const toId = path.dataset.to;
         const toNode = state.nodes.get(toId);
@@ -307,7 +344,7 @@ function showDetail(id) {
 
     panel.style.setProperty('--detail-color', node.color);
 
-    // Construir breadcrumb
+    // Breadcrumb
     const crumbs = [];
     let cur = node;
     while (cur) {
@@ -330,6 +367,15 @@ function showDetail(id) {
         html += '<ul>';
         node.data.details.forEach((d) => {
             html += `<li><strong>${d.title}</strong>${d.text}</li>`;
+        });
+        html += '</ul>';
+    }
+
+    // Si tiene hijos (subcategoría con hojas), mostrarlos como lista
+    if (node.data.children && node.data.children.length > 0 && node.depth >= 2) {
+        html += '<ul>';
+        node.data.children.forEach((c) => {
+            html += `<li>${c.label}</li>`;
         });
         html += '</ul>';
     }
@@ -378,9 +424,8 @@ function setupPanZoom() {
     canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
         const delta = -e.deltaY * 0.001;
-        const newZoom = Math.max(0.3, Math.min(2.5, state.zoom + delta));
+        const newZoom = Math.max(0.25, Math.min(2.5, state.zoom + delta));
 
-        // Zoom hacia el cursor
         const rect = canvas.getBoundingClientRect();
         const cx = e.clientX - rect.left - rect.width / 2;
         const cy = e.clientY - rect.top - rect.height / 2;
@@ -417,7 +462,7 @@ function setupPanZoom() {
             const dx = e.touches[0].clientX - e.touches[1].clientX;
             const dy = e.touches[0].clientY - e.touches[1].clientY;
             const dist = Math.hypot(dx, dy);
-            state.zoom = Math.max(0.3, Math.min(2.5, pinchStart.zoom * (dist / pinchStart.dist)));
+            state.zoom = Math.max(0.25, Math.min(2.5, pinchStart.zoom * (dist / pinchStart.dist)));
             applyTransform(false);
         }
         e.preventDefault();
@@ -443,7 +488,6 @@ function setupSearch() {
 
         if (!q) return;
 
-        let matchCount = 0;
         state.nodes.forEach((node) => {
             const labelText = node.data.label.toLowerCase().replace(/\n/g, ' ');
             const detailsText = (node.data.details || [])
@@ -451,7 +495,6 @@ function setupSearch() {
             const descText = (node.data.description || '').toLowerCase();
             if (labelText.includes(q) || detailsText.includes(q) || descText.includes(q)) {
                 node.el.classList.add('match');
-                matchCount++;
             } else {
                 node.el.classList.add('dimmed');
             }
@@ -470,7 +513,7 @@ function setupButtons() {
     });
 
     document.getElementById('btn-collapse').addEventListener('click', () => {
-        // Colapsar las ramas principales
+        // Colapsar las ramas principales (depth 1)
         state.nodes.forEach((node, id) => {
             if (node.depth === 1) state.collapsed.add(id);
         });
@@ -478,24 +521,55 @@ function setupButtons() {
     });
 
     document.getElementById('btn-reset').addEventListener('click', () => {
-        state.pan = { x: 0, y: 0 };
-        state.zoom = 1;
+        autoFitZoom();
         applyTransform(true);
     });
 
     document.getElementById('close-detail').addEventListener('click', hideDetail);
 
-    // Click en canvas vacío => cerrar panel
     document.getElementById('canvas').addEventListener('click', (e) => {
         if (e.target.id === 'canvas' || e.target.id === 'viewport') {
             hideDetail();
         }
     });
 
-    // ESC cierra panel
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') hideDetail();
     });
+}
+
+// ------------------------------------------------------------------
+// Auto-fit: calcula el zoom inicial para que todo el mapa entre en pantalla
+// ------------------------------------------------------------------
+function autoFitZoom() {
+    // Calcular el bounding box del contenido
+    let minX = 0, maxX = 0, minY = 0, maxY = 0;
+    state.nodes.forEach((node) => {
+        if (node.x < minX) minX = node.x;
+        if (node.x > maxX) maxX = node.x;
+        if (node.y < minY) minY = node.y;
+        if (node.y > maxY) maxY = node.y;
+    });
+
+    // Margen para que las pills no queden cortadas
+    const PAD = 180;
+    const w = (maxX - minX) + PAD * 2;
+    const h = (maxY - minY) + PAD * 2;
+
+    const canvas = document.getElementById('canvas');
+    const cw = canvas.clientWidth;
+    const ch = canvas.clientHeight - 60; // topbar
+
+    const zoomX = cw / w;
+    const zoomY = ch / h;
+    state.zoom = Math.min(zoomX, zoomY, 1);
+    state.zoom = Math.max(state.zoom, 0.35);
+
+    // Centrar el bounding box dentro del canvas
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    state.pan.x = -cx * state.zoom;
+    state.pan.y = -cy * state.zoom;
 }
 
 // ------------------------------------------------------------------
@@ -509,11 +583,19 @@ function init() {
     setupPanZoom();
     setupSearch();
     setupButtons();
+    autoFitZoom();
     applyTransform(false);
 
-    // Animación de entrada: arrancar colapsado y expandir
     requestAnimationFrame(() => {
         applyCollapseState();
+    });
+
+    // Re-fit en resize
+    window.addEventListener('resize', () => {
+        // Sólo re-ajustar si el usuario no ha tocado pan/zoom recientemente.
+        // Simple: recalculamos siempre que cambie la ventana.
+        autoFitZoom();
+        applyTransform(true);
     });
 }
 

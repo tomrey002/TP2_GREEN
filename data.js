@@ -1,246 +1,315 @@
 /**
- * Estructura del mapa mental.
- * Cada rama principal tiene:
- *  - id, label, icon
- *  - color (acento visual)
- *  - angle: ángulo en grados donde se ubica respecto al centro (0° = derecha, 90° = abajo)
- *  - spread: rango angular total para distribuir sus hijos
- *  - children: subnodos (que pueden tener "details" para el panel lateral)
+ * Estructura del mapa mental – Data Centers en Órbita
+ *
+ * Tres niveles bajo la raíz: rama → subcategoría → hojas.
+ * Parámetros geométricos por rama:
+ *  - angle: ángulo radial (0° derecha, 90° abajo).
+ *  - spread: rango angular para las subcategorías.
+ *  - radius: distancia centro → nodo de rama.
+ *  - childRadius: distancia rama → subcategoría.
+ *  - grandchildRadius / grandchildSpread: distancia y abanico de hojas alrededor
+ *    de su subcategoría. Pueden sobrescribirse a nivel de subcategoría.
  */
 const mindMapData = {
     id: 'root',
-    label: 'DATA CENTERS\nEN ÓRBITA',
-    icon: 'globe',
-    color: '#60a5fa',
-    description: 'Concepto de instalar centros de datos en el espacio para aprovechar energía solar constante, refrigeración natural y cercanía a constelaciones de satélites.',
+    label: 'Data Centers\nen Órbita',
+    sublabel: 'Cómputo · Almacenamiento',
+    icon: 'satellite-main',
+    color: '#ef4444',
+    description: 'Cómputo y almacenamiento de datos fuera de la atmósfera. Ventajas, desventajas, factibilidad técnica y panorama de proyectos.',
     children: [
+        // ============ VENTAJAS ============
         {
             id: 'ventajas',
-            label: 'VENTAJAS',
-            icon: 'thumbs-up',
-            color: '#10b981',
-            angle: 200,   // arriba-izquierda
-            spread: 70,
-            radius: 220,
-            childRadius: 200,
+            label: 'Ventajas',
+            icon: 'plus',
+            color: '#ef4444',
+            angle: 215,
+            spread: 65,
+            radius: 340,
+            childRadius: 380,
+            grandchildRadius: 220,
+            grandchildSpread: 38,
             children: [
                 {
-                    id: 'eficiencia',
-                    label: 'Eficiencia Energética',
-                    icon: 'zap',
-                    details: [
-                        { title: 'Energía Solar Constante', text: 'En órbita no hay ciclo día/noche significativo: paneles solares operan casi 24/7.' },
-                        { title: 'Refrigeración Natural', text: 'El vacío y las bajas temperaturas del espacio permiten disipar calor sin grandes sistemas de cooling.' }
+                    id: 'v-procesamiento',
+                    label: 'Procesamiento orbital',
+                    icon: 'cpu',
+                    children: [
+                        { id: 'v-proc-1', label: 'Reduce downlink masivo', icon: 'download' },
+                        { id: 'v-proc-2', label: 'Datos satelitales in situ', icon: 'satellite-dish' }
                     ]
                 },
                 {
-                    id: 'latencia',
-                    label: 'Menor Latencia',
-                    icon: 'gauge',
-                    details: [
-                        { title: 'Cercanía a satélites', text: 'Comunicación directa con constelaciones LEO sin pasar por estaciones terrestres.' },
-                        { title: 'Procesamiento espacial', text: 'Análisis de datos en órbita reduce el round-trip a Tierra.' }
-                    ]
-                },
-                {
-                    id: 'seguridad',
-                    label: 'Seguridad Física',
-                    icon: 'shield',
-                    details: [
-                        { title: 'Aislamiento Natural', text: 'Lejos de desastres naturales terrestres (terremotos, inundaciones, incendios).' },
-                        { title: 'Inaccesibilidad Física', text: 'Difícil acceso físico no autorizado: protege contra sabotaje y robo de hardware.' }
-                    ]
-                },
-                {
-                    id: 'sostenibilidad',
-                    label: 'Sostenibilidad',
+                    id: 'v-huella',
+                    label: 'Sin huella terrestre',
                     icon: 'leaf',
-                    details: [
-                        { title: 'Menor huella en Tierra', text: 'Libera presión sobre infraestructura, suelo, agua y red eléctrica terrestre.' },
-                        { title: 'Energía Renovable', text: 'Funcionan con energía solar pura, sin emisiones directas durante la operación.' }
+                    children: [
+                        { id: 'v-huella-1', label: 'Libera suelo y red eléctrica', icon: 'plug' },
+                        { id: 'v-huella-2', label: 'Menos CO₂ por cooling', icon: 'wind' }
+                    ]
+                },
+                {
+                    id: 'v-refrigeracion',
+                    label: 'Refrigeración pasiva',
+                    icon: 'snowflake',
+                    children: [
+                        { id: 'v-refrig-1', label: 'Vacío como disipador', icon: 'wave' },
+                        { id: 'v-refrig-2', label: 'Cero consumo de agua', icon: 'droplet' }
+                    ]
+                },
+                {
+                    id: 'v-solar',
+                    label: 'Energía solar continua',
+                    icon: 'sun',
+                    children: [
+                        { id: 'v-solar-1', label: 'Disponible 24/7', icon: 'clock' },
+                        { id: 'v-solar-2', label: 'Sin atmósfera que la atenúe', icon: 'globe' }
                     ]
                 }
             ]
         },
+
+        // ============ DESVENTAJAS ============
         {
             id: 'desventajas',
-            label: 'DESVENTAJAS',
-            icon: 'alert-triangle',
-            color: '#ef4444',
-            angle: 340,   // arriba-derecha
-            spread: 70,
-            radius: 220,
-            childRadius: 200,
+            label: 'Desventajas',
+            icon: 'minus',
+            color: '#3b82f6',
+            angle: 287,
+            spread: 68,
+            radius: 340,
+            childRadius: 380,
+            grandchildRadius: 215,
+            grandchildSpread: 36,
             children: [
                 {
-                    id: 'costos',
-                    label: 'Altos Costos',
-                    icon: 'dollar',
-                    details: [
-                        { title: 'Lanzamiento', text: 'El costo por kg lanzado a órbita sigue siendo alto, aunque ha bajado con SpaceX y otros.' },
-                        { title: 'Mantenimiento', text: 'Reparaciones in-situ requieren misiones especializadas o robótica avanzada.' }
+                    id: 'd-costo',
+                    label: 'Costo de lanzamiento',
+                    icon: 'rocket',
+                    children: [
+                        { id: 'd-cost-1', label: 'USD 1,5 – 5 k / kg a LEO', icon: 'dollar' },
+                        { id: 'd-cost-2', label: 'Reutilización es clave', icon: 'recycle' }
                     ]
                 },
                 {
-                    id: 'complejidad',
-                    label: 'Complejidad Técnica',
-                    icon: 'cpu',
-                    details: [
-                        { title: 'Radiación Espacial', text: 'Los componentes electrónicos deben ser hardenizados contra radiación cósmica y solar.' },
-                        { title: 'Gestión Térmica', text: 'Sin atmósfera, el calor solo se disipa por radiación: requiere radiadores grandes.' },
-                        { title: 'Distribución de Energía', text: 'Diseño complejo de paneles solares, baterías y sistemas eléctricos redundantes.' }
+                    id: 'd-radiacion',
+                    label: 'Radiación cósmica',
+                    icon: 'radiation',
+                    children: [
+                        { id: 'd-rad-1', label: 'Degrada semiconductores', icon: 'cpu' },
+                        { id: 'd-rad-2', label: 'Exige rad-hard', icon: 'shield' }
                     ]
                 },
                 {
-                    id: 'basura',
-                    label: 'Basura Espacial',
+                    id: 'd-mantenimiento',
+                    label: 'Mantenimiento complejo',
+                    icon: 'wrench',
+                    children: [
+                        { id: 'd-mant-1', label: 'Sin acceso humano directo', icon: 'user-off' },
+                        { id: 'd-mant-2', label: 'Reparación robótica', icon: 'bot' }
+                    ]
+                },
+                {
+                    id: 'd-latencia',
+                    label: 'Latencia al usuario',
+                    icon: 'gauge',
+                    children: [
+                        { id: 'd-lat-1', label: 'Mayor que fibra óptica', icon: 'cable' },
+                        { id: 'd-lat-2', label: 'Múltiples saltos sat.', icon: 'wifi' }
+                    ]
+                },
+                {
+                    id: 'd-basura',
+                    label: 'Basura espacial',
                     icon: 'trash',
-                    details: [
-                        { title: 'Riesgo de Colisión', text: 'Mayor población orbital aumenta probabilidad de impactos con debris.' },
-                        { title: 'Gestión del Debris', text: 'Necesidad de planes de fin de vida útil y desorbitación responsable.' }
-                    ]
-                },
-                {
-                    id: 'regulatorio',
-                    label: 'Desafíos Regulatorios',
-                    icon: 'gavel',
-                    details: [
-                        { title: 'Derecho Espacial Internacional', text: 'Tratado del Espacio Exterior y normativa multi-jurisdiccional.' },
-                        { title: 'Licencias y Frecuencias', text: 'Asignación de bandas y permisos de la ITU y agencias nacionales.' }
+                    children: [
+                        { id: 'd-bas-1', label: 'Riesgo de Kessler', icon: 'alert-triangle' },
+                        { id: 'd-bas-2', label: 'Saturación de LEO', icon: 'orbit' }
                     ]
                 }
             ]
         },
-        {
-            id: 'realizados',
-            label: 'PROYECTOS\nREALIZADOS',
-            icon: 'check-circle',
-            color: '#a78bfa',
-            angle: 45,    // derecha
-            spread: 50,
-            radius: 240,
-            childRadius: 210,
-            children: [
-                {
-                    id: 'thales',
-                    label: 'Thales Alenia Space',
-                    icon: 'building',
-                    details: [
-                        { title: 'Estudio ASCEND', text: 'Estudio de viabilidad encargado por la Comisión Europea sobre data centers en órbita.' },
-                        { title: 'Resultado', text: 'Concluyó que es técnicamente factible y ambientalmente beneficioso a gran escala.' }
-                    ]
-                },
-                {
-                    id: 'iss',
-                    label: 'Experimentos en la ISS',
-                    icon: 'satellite',
-                    details: [
-                        { title: 'HPE Spaceborne Computer', text: 'HP demostró que servidores comerciales pueden operar en microgravedad y radiación.' },
-                        { title: 'Axiom Space', text: 'Estudios de computación en órbita en módulos comerciales conectados a la ISS.' }
-                    ]
-                },
-                {
-                    id: 'leodata',
-                    label: 'LeoData',
-                    icon: 'database',
-                    details: [
-                        { title: 'Iniciativas LEO', text: 'Empresas que exploran procesamiento de datos directamente en órbita baja.' },
-                        { title: 'Edge en órbita', text: 'Reducción de costos de descarga a Tierra preprocesando datos satelitales.' }
-                    ]
-                }
-            ]
-        },
-        {
-            id: 'porrealizar',
-            label: 'PROYECTOS\nPOR REALIZAR',
-            icon: 'rocket',
-            color: '#f472b6',
-            angle: 90,    // abajo
-            spread: 60,
-            radius: 240,
-            childRadius: 200,
-            children: [
-                {
-                    id: 'orbis',
-                    label: 'Orbis',
-                    icon: 'orbit',
-                    details: [
-                        { title: 'Datacenters en LEO', text: 'Propuestas comerciales de constelaciones de cómputo en órbita baja.' }
-                    ]
-                },
-                {
-                    id: 'starlink',
-                    label: 'Computación en Satélites',
-                    icon: 'satellite-dish',
-                    details: [
-                        { title: 'SpaceX / Starlink', text: 'Potencial integración de capacidad de cómputo en la propia constelación.' },
-                        { title: 'Edge Computing', text: 'Procesar datos antes de bajarlos para reducir latencia y ancho de banda.' }
-                    ]
-                },
-                {
-                    id: 'kepler',
-                    label: 'Kepler Communications',
-                    icon: 'radio-tower',
-                    details: [
-                        { title: 'Planes Futuros', text: 'Red de comunicaciones y procesamiento de datos para misiones espaciales.' }
-                    ]
-                },
-                {
-                    id: 'luna',
-                    label: 'Datacenters en la Luna',
-                    icon: 'moon',
-                    details: [
-                        { title: 'Conceptos NASA / ESA', text: 'Estudios sobre infraestructura de cómputo en la superficie lunar a largo plazo.' },
-                        { title: 'Lava tubes', text: 'Uso de tubos de lava como protección natural contra radiación y temperatura.' }
-                    ]
-                }
-            ]
-        },
+
+        // ============ FACTIBILIDAD ============
         {
             id: 'factibilidad',
-            label: 'FACTIBILIDAD',
-            icon: 'target',
-            color: '#fbbf24',
-            angle: 145,   // abajo-izquierda
-            spread: 70,
-            radius: 220,
-            childRadius: 200,
+            label: 'Factibilidad',
+            icon: 'question',
+            color: '#f59e0b',
+            angle: 359,
+            spread: 68,
+            radius: 340,
+            childRadius: 380,
+            grandchildRadius: 220,
+            grandchildSpread: 36,
             children: [
                 {
-                    id: 'tecnica',
-                    label: 'Técnica',
-                    icon: 'wrench',
-                    details: [
-                        { title: 'Mitigación de Radiación', text: 'Hardware rad-hardened y software tolerante a fallos.' },
-                        { title: 'Energía Solar Confiable', text: 'Paneles de alta eficiencia y baterías para eclipses.' },
-                        { title: 'Refrigeración Eficiente', text: 'Radiadores pasivos y sistemas de heat-pipes.' }
+                    id: 'f-costos',
+                    label: 'Costos en caída',
+                    icon: 'trending-down',
+                    children: [
+                        { id: 'f-cost-1', label: 'Starship y reutilización', icon: 'rocket' },
+                        { id: 'f-cost-2', label: '≈10× más barato vs 2010', icon: 'chart-down' }
                     ]
                 },
                 {
-                    id: 'economica',
-                    label: 'Económica',
-                    icon: 'trending-up',
-                    details: [
-                        { title: 'Costos de Lanzamiento', text: 'Tendencia a la baja con cohetes reutilizables (Falcon 9, Starship).' },
-                        { title: 'Modelos de Negocio', text: 'Servicios de cómputo para satélites, agencias y empresas privadas.' }
+                    id: 'f-energia',
+                    label: 'Energía abundante',
+                    icon: 'battery',
+                    children: [
+                        { id: 'f-en-1', label: '1,4 kW/m² constantes', icon: 'zap' },
+                        { id: 'f-en-2', label: 'Paneles más eficientes', icon: 'solar-panel' }
                     ]
                 },
                 {
-                    id: 'logistica',
-                    label: 'Logística / Temporal',
-                    icon: 'calendar-clock',
-                    details: [
-                        { title: 'Cronograma de Desarrollo', text: 'Despliegues piloto previstos en la próxima década.' },
-                        { title: 'Confiabilidad de Lanzadores', text: 'Acceso al espacio cada vez más frecuente y predecible.' }
+                    id: 'f-estudios',
+                    label: 'Estudios formales',
+                    icon: 'book',
+                    children: [
+                        { id: 'f-est-1', label: 'Thales ASCEND (UE)', icon: 'flag' },
+                        { id: 'f-est-2', label: 'NASA, MIT, ESA evalúan', icon: 'graduation-cap' }
                     ]
                 },
                 {
-                    id: 'legal',
-                    label: 'Legal',
-                    icon: 'scale',
-                    details: [
-                        { title: 'Leyes Internacionales', text: 'Marco regulatorio espacial complejo y en evolución.' },
-                        { title: 'Responsabilidad', text: 'Cuestiones sobre jurisdicción, daños y residuos orbitales.' }
+                    id: 'f-termico',
+                    label: 'Reto térmico',
+                    icon: 'thermometer',
+                    children: [
+                        { id: 'f-term-1', label: 'Solo radiación, sin convección', icon: 'wave' },
+                        { id: 'f-term-2', label: 'Radiadores de gran área', icon: 'grid' }
+                    ]
+                },
+                {
+                    id: 'f-hardware',
+                    label: 'Hardware probado',
+                    icon: 'shield-check',
+                    children: [
+                        { id: 'f-hw-1', label: 'HPE validó en ISS', icon: 'check-circle' }
+                    ]
+                }
+            ]
+        },
+
+        // ============ PROYECTOS POR REALIZAR ============
+        {
+            id: 'porrealizar',
+            label: 'Proyectos por Realizar',
+            icon: 'arrow-right',
+            color: '#10b981',
+            angle: 72,
+            spread: 70,
+            radius: 350,
+            childRadius: 390,
+            grandchildRadius: 225,
+            grandchildSpread: 36,
+            children: [
+                {
+                    id: 'pr-suncatcher',
+                    label: 'Google Project Suncatcher',
+                    icon: 'sun',
+                    children: [
+                        { id: 'pr-sun-1', label: 'Constelación TPU órbita 2025', icon: 'cpu' }
+                    ]
+                },
+                {
+                    id: 'pr-starcloud',
+                    label: 'Starcloud (ex Lumen Orbit)',
+                    icon: 'cloud',
+                    children: [
+                        { id: 'pr-stc-1', label: 'Anunciado 2025', icon: 'calendar' },
+                        { id: 'pr-stc-2', label: 'Visión de 5 GW orbitales', icon: 'zap' }
+                    ]
+                },
+                {
+                    id: 'pr-ntt',
+                    label: 'NTT + SKY Perfect JSAT',
+                    icon: 'satellite-dish',
+                    children: [
+                        { id: 'pr-ntt-1', label: 'DC orbital comercial Japón', icon: 'building' },
+                        { id: 'pr-ntt-2', label: 'Lanzamientos en curso', icon: 'rocket' }
+                    ]
+                },
+                {
+                    id: 'pr-china',
+                    label: 'Star-Compute · China',
+                    icon: 'flag',
+                    children: [
+                        { id: 'pr-cn-1', label: '2 800 sats. de cómputo IA', icon: 'satellite' },
+                        { id: 'pr-cn-2', label: 'Despliegue gradual', icon: 'trending-up' }
+                    ]
+                },
+                {
+                    id: 'pr-ascend',
+                    label: 'Thales ASCEND · UE',
+                    icon: 'building',
+                    grandchildRadius: 260,
+                    grandchildSpread: 70,
+                    children: [
+                        { id: 'pr-asc-1', label: '13 bloques de 200 MW', icon: 'grid' },
+                        { id: 'pr-asc-2', label: 'Horizonte 2050', icon: 'calendar' },
+                        { id: 'pr-asc-3', label: 'Meta operativa 2030', icon: 'target' }
+                    ]
+                }
+            ]
+        },
+
+        // ============ PROYECTOS REALIZADOS ============
+        {
+            id: 'realizados',
+            label: 'Proyectos Realizados',
+            icon: 'check',
+            color: '#a78bfa',
+            angle: 144,
+            spread: 70,
+            radius: 350,
+            childRadius: 390,
+            grandchildRadius: 225,
+            grandchildSpread: 36,
+            children: [
+                {
+                    id: 'pe-leocloud',
+                    label: 'LEOcloud / Sidus Space',
+                    icon: 'cloud',
+                    children: [
+                        { id: 'pe-leo-1', label: 'Pruebas en LEO', icon: 'orbit' },
+                        { id: 'pe-leo-2', label: 'Edge computing satelital', icon: 'cpu' }
+                    ]
+                },
+                {
+                    id: 'pe-starcloud',
+                    label: 'Starcloud Demo',
+                    icon: 'cpu',
+                    children: [
+                        { id: 'pe-stc-1', label: 'Primera GPU H100 orbital', icon: 'cpu' },
+                        { id: 'pe-stc-2', label: 'Lanzamiento nov. 2025', icon: 'rocket' }
+                    ]
+                },
+                {
+                    id: 'pe-axiom',
+                    label: 'Axiom Space Data Node',
+                    icon: 'database',
+                    children: [
+                        { id: 'pe-ax-1', label: 'Primer servicio comercial', icon: 'badge-check' },
+                        { id: 'pe-ax-2', label: 'Nodo de datos en la ISS', icon: 'satellite' }
+                    ]
+                },
+                {
+                    id: 'pe-lonestar',
+                    label: 'Lonestar Data Holdings',
+                    icon: 'moon',
+                    children: [
+                        { id: 'pe-lon-1', label: 'Backup en la Luna', icon: 'hard-drive' },
+                        { id: 'pe-lon-2', label: 'Misión IM-1 lunar (2024)', icon: 'rocket' }
+                    ]
+                },
+                {
+                    id: 'pe-hpe',
+                    label: 'HPE Spaceborne Computer',
+                    icon: 'server',
+                    children: [
+                        { id: 'pe-hpe-1', label: 'Supercómputo COTS validado', icon: 'check-circle' },
+                        { id: 'pe-hpe-2', label: 'En la ISS desde 2017 y 2021', icon: 'satellite' }
                     ]
                 }
             ]
